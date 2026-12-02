@@ -211,6 +211,16 @@
       color: #fcd34d;
     }
 
+    .status.completed {
+      background: rgba(34, 197, 94, 0.2);
+      color: #86efac;
+    }
+
+    .status.rejected {
+      background: rgba(239, 68, 68, 0.2);
+      color: #fca5a5;
+    }
+
     .bottom-nav {
       position: fixed;
       left: 0;
@@ -333,7 +343,7 @@
   </div>
 
   <script>
-    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyNTd3kTmYjADs26d1m-BwF7XpmLYRaa9u5rRHd4qD28tvv1Aa04W698TgE46gscigI/exec';
+    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxH_SDs1clG8m3AFhxERIQipqoUf8ZB1UGMJS6Xi1FBMyEaDcIHlPpZCoYadCawX-4v/exec';
     const API_SECRET = 'gamilly-secret-2026';
     const PKG_KEY = 'gamilly_packages_v1';
     const ORDERS_KEY = 'gamilly_orders_v1';
@@ -457,17 +467,46 @@
         return;
       }
       box.innerHTML = orders.map(function (o) {
+        const st = String(o.status || 'pending').toLowerCase();
         return '<div class="order-card">' +
-          '<div style="display:flex;justify-content:space-between;align-items:center;"><strong>' + esc(o.game) + ' — ' + esc(o.packageName) + '</strong><span class="status">' + esc(o.status || 'pending') + '</span></div>' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;"><strong>' + esc(o.game) + ' — ' + esc(o.packageName) + '</strong><span class="status ' + esc(st) + '">' + esc(st) + '</span></div>' +
           '<div>PKR ' + Number(o.price || 0) + ' • UID: <strong>' + esc(o.playerId) + '</strong></div>' +
           '<div class="sub">TRX ID: ' + esc(o.transactionId) + ' • ' + esc(o.createdAt || '') + '</div>' +
         '</div>';
       }).join('');
     }
 
+    async function syncOrdersFromSheet() {
+      drawOrders();
+      if (!APPS_SCRIPT_URL) return;
+      try {
+        const res = await fetch(APPS_SCRIPT_URL + '?secret=' + encodeURIComponent(API_SECRET));
+        const data = await res.json();
+        if (!data || !data.ok || !Array.isArray(data.orders)) return;
+
+        const localList = getOrders();
+        const merged = data.orders.slice().reverse().map(function (srv) {
+          const match = localList.find(function (l) {
+            return (l.id && srv.id && l.id === srv.id) ||
+              (l.transactionId && srv.transactionId && l.transactionId === srv.transactionId && l.playerId === srv.playerId);
+          });
+          return Object.assign({}, match || {}, srv);
+        });
+
+        if (merged.length) {
+          try { localStorage.setItem(ORDERS_KEY, JSON.stringify(merged.slice(0, 50))); } catch (e) {}
+          drawOrders();
+        }
+      } catch (e) {}
+    }
+
     document.getElementById('tabPubg').onclick = function () { setGame('PUBG Mobile'); };
     document.getElementById('tabFf').onclick = function () { setGame('Free Fire'); };
-    document.getElementById('refreshBtn').onclick = function () { setGame(activeGame); drawOrders(); toast('Refreshed'); };
+    document.getElementById('refreshBtn').onclick = function () {
+      setGame(activeGame);
+      syncOrdersFromSheet();
+      toast('Refreshed');
+    };
     document.getElementById('closeModalBtn').onclick = closeBuy;
     document.getElementById('copyNumBtn').onclick = function () {
       if (navigator.clipboard) navigator.clipboard.writeText('03360807131').catch(function () {});
@@ -486,7 +525,7 @@
       document.getElementById('ordersView').style.display = 'block';
       document.getElementById('navStore').className = 'nav-btn';
       document.getElementById('navOrders').className = 'nav-btn active';
-      drawOrders();
+      syncOrdersFromSheet();
     };
 
     document.getElementById('orderForm').onsubmit = async function (e) {
@@ -527,7 +566,7 @@
     };
 
     setGame('PUBG Mobile');
-    drawOrders();
+    syncOrdersFromSheet();
   </script>
 </body>
 </html>
