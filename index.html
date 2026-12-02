@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b0c12" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Gami-lly — UC & Diamonds Store</title>
   <style>
     :root {
@@ -67,7 +70,7 @@
     }
 
     .hero {
-      background: linear-gradient(135deg, rgba(245, 158, 11, 0.14), rgba(155, 92, 255, 0.14));
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.15), rgba(155, 92, 255, 0.15));
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 16px;
@@ -271,6 +274,11 @@
       color: #fff;
     }
 
+    .btn-primary:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
     .order-card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -394,15 +402,15 @@
 
       <form id="orderForm" onsubmit="submitOrder(event)">
         <label for="playerId">Game UID / Player ID</label>
-        <input id="playerId" type="text" required placeholder="e.g. 5123456789" />
+        <input id="playerId" type="text" required maxlength="25" pattern="[A-Za-z0-9_-]{4,25}" title="4 to 25 letters/numbers only" placeholder="e.g. 5123456789" />
 
         <label for="trxId">Easypaisa Transaction ID (TRX ID)</label>
-        <input id="trxId" type="text" required placeholder="e.g. 12345678901" />
+        <input id="trxId" type="text" required maxlength="30" pattern="[A-Za-z0-9_-]{5,30}" title="5 to 30 letters/numbers only" placeholder="e.g. 12345678901" />
 
-        <label for="receiptFile">Payment Screenshot (Optional)</label>
-        <input id="receiptFile" type="file" accept="image/*" />
+        <label for="receiptFile">Payment Screenshot (Optional, max 2MB)</label>
+        <input id="receiptFile" type="file" accept="image/png,image/jpeg,image/webp" />
 
-        <button type="submit" class="btn btn-primary">Place Order</button>
+        <button id="submitBtn" type="submit" class="btn btn-primary">Place Order</button>
       </form>
     </div>
   </div>
@@ -413,23 +421,27 @@
   </div>
 
   <script>
+    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyNTd3kTmYjADs26d1m-BwF7XpmLYRaa9u5rRHd4qD28tvv1Aa04W698TgE46gscigI/exec';
+    const API_SECRET = 'gamilly-secret-2026';
+
     const PKG_KEY = 'gamilly_packages_v1';
     const ORDERS_KEY = 'gamilly_orders_v1';
+    const MAX_RECEIPT_BYTES = 2 * 1024 * 1024;
 
     const DEFAULT_PACKAGES = [
-      { id: 'pubg-1', game: 'PUBG Mobile', name: '0 UC', price: 0, active: true },
-      { id: 'pubg-2', game: 'PUBG Mobile', name: '0 UC', price: 0, active: true },
-      { id: 'pubg-3', game: 'PUBG Mobile', name: '0 UC', price: 0, active: true },
-      { id: 'pubg-4', game: 'PUBG Mobile', name: '0 UC', price: 0, active: true },
-      { id: 'pubg-5', game: 'PUBG Mobile', name: '0 UC', price: 0, active: true },
-      { id: 'pubg-6', game: 'PUBG Mobile', name: '0 UC', price: 0, active: true },
-      { id: 'ff-1', game: 'Free Fire', name: '0 Diamonds', price: 0, active: true },
-      { id: 'ff-2', game: 'Free Fire', name: '0 Diamonds', price: 0, active: true },
-      { id: 'ff-3', game: 'Free Fire', name: '0 Diamonds', price: 0, active: true },
-      { id: 'ff-4', game: 'Free Fire', name: '0 Diamonds', price: 0, active: true },
-      { id: 'ff-5', game: 'Free Fire', name: '0 Diamonds', price: 0, active: true },
-      { id: 'ff-6', game: 'Free Fire', name: '0 Diamonds', price: 0, active: true },
-      { id: 'ff-7', game: 'Free Fire', name: '0 Diamonds', price: 0, active: true },
+      { id: 'pubg-1', game: 'PUBG Mobile', name: '60 UC', price: 0, active: true },
+      { id: 'pubg-2', game: 'PUBG Mobile', name: '180 UC', price: 0, active: true },
+      { id: 'pubg-3', game: 'PUBG Mobile', name: '300 UC', price: 0, active: true },
+      { id: 'pubg-4', game: 'PUBG Mobile', name: '600 UC', price: 0, active: true },
+      { id: 'pubg-5', game: 'PUBG Mobile', name: '1500 UC', price: 0, active: true },
+      { id: 'pubg-6', game: 'PUBG Mobile', name: '3000 UC', price: 0, active: true },
+      { id: 'ff-1', game: 'Free Fire', name: '100 Diamonds', price: 0, active: true },
+      { id: 'ff-2', game: 'Free Fire', name: '210 Diamonds', price: 0, active: true },
+      { id: 'ff-3', game: 'Free Fire', name: '310 Diamonds', price: 0, active: true },
+      { id: 'ff-4', game: 'Free Fire', name: '520 Diamonds', price: 0, active: true },
+      { id: 'ff-5', game: 'Free Fire', name: '1060 Diamonds', price: 0, active: true },
+      { id: 'ff-6', game: 'Free Fire', name: '2180 Diamonds', price: 0, active: true },
+      { id: 'ff-7', game: 'Free Fire', name: '5600 Diamonds', price: 0, active: true },
       { id: 'ff-8', game: 'Free Fire', name: 'Weekly Membership', price: 0, active: true }
     ];
 
@@ -438,17 +450,29 @@
 
     function ucSvg(size = 34) {
       return `<svg width="${size}" height="${size}" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <circle cx="24" cy="24" r="21" fill="#f59e0b" fill-opacity="0.18" stroke="#fbbf24" stroke-width="2.5"/>
+        <defs>
+          <linearGradient id="ucGrad" x1="6" y1="6" x2="42" y2="42" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#fde047"/>
+            <stop offset="100%" stop-color="#ea580c"/>
+          </linearGradient>
+        </defs>
+        <circle cx="24" cy="24" r="21" fill="#f59e0b" fill-opacity="0.18" stroke="url(#ucGrad)" stroke-width="2.6"/>
         <circle cx="24" cy="24" r="15" fill="#f59e0b" fill-opacity="0.28"/>
-        <text x="24" y="29" text-anchor="middle" fill="#fde68a" font-size="14" font-weight="900" font-family="system-ui, sans-serif">UC</text>
+        <text x="24" y="29" text-anchor="middle" fill="#fef08a" font-size="14" font-weight="900" font-family="system-ui, sans-serif">UC</text>
       </svg>`;
     }
 
     function diamondSvg(size = 34) {
       return `<svg width="${size}" height="${size}" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <polygon points="14,10 34,10 42,20 24,40 6,20" fill="#22d3ee" fill-opacity="0.22" stroke="#67e8f9" stroke-width="2.4" stroke-linejoin="round"/>
+        <defs>
+          <linearGradient id="dmGrad" x1="8" y1="8" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#67e8f9"/>
+            <stop offset="100%" stop-color="#6366f1"/>
+          </linearGradient>
+        </defs>
+        <polygon points="14,10 34,10 42,20 24,40 6,20" fill="#22d3ee" fill-opacity="0.22" stroke="url(#dmGrad)" stroke-width="2.5" stroke-linejoin="round"/>
         <line x1="6" y1="20" x2="42" y2="20" stroke="#67e8f9" stroke-width="1.8"/>
-        <polyline points="14,10 19,20 24,40 29,20 34,10" stroke="#a5f3fc" stroke-width="1.5" fill="none"/>
+        <polyline points="14,10 19,20 24,40 29,20 34,10" stroke="#cffafe" stroke-width="1.5" fill="none"/>
       </svg>`;
     }
 
@@ -492,12 +516,12 @@
       }
 
       grid.innerHTML = list.map(pkg => `
-        <div class="pkg-card" onclick="openCheckout('${pkg.id}')">
+        <div class="pkg-card" onclick="openCheckout('${escapeHtml(pkg.id)}')">
           <div>
             <div class="pkg-game">${escapeHtml(pkg.game)}</div>
             <div class="pkg-name">${escapeHtml(pkg.name)}</div>
             <div class="pkg-bottom">
-              <span class="pkg-price">PKR ${Number(pkg.price || 0)}</span>
+              <span class="pkg-price">PKR ${Math.max(0, Number(pkg.price || 0))}</span>
               <span class="pkg-select">Select &gt;</span>
             </div>
           </div>
@@ -510,7 +534,7 @@
       const pkg = getPackages().find(p => p.id === id);
       if (!pkg) return;
       selectedPkg = pkg;
-      document.getElementById('modalTitle').textContent = `${pkg.game} — ${pkg.name} (PKR ${Number(pkg.price || 0)})`;
+      document.getElementById('modalTitle').textContent = `${pkg.game} — ${pkg.name} (PKR${Math.max(0, Number(pkg.price || 0))})`;
       document.getElementById('orderForm').reset();
       document.getElementById('checkoutModal').classList.add('open');
     }
@@ -526,14 +550,38 @@
       showToast('Easypaisa number copied!');
     }
 
-    function fileToDataUrl(file) {
-      return new Promise(resolve => {
-        if (!file) return resolve('');
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result || ''));
-        reader.onerror = () => resolve('');
-        reader.readAsDataURL(file);
+    function validateReceipt(file) {
+      if (!file) return { ok: true, hasReceipt: false };
+      if (!file.type.startsWith('image/')) {
+        return { ok: false, msg: 'Only image files allowed!' };
+      }
+      if (file.size > MAX_RECEIPT_BYTES) {
+        return { ok: false, msg: 'Screenshot 2MB se chota rakhein!' };
+      }
+      return { ok: true, hasReceipt: true };
+    }
+
+    async function sendOrderToSheet(order) {
+      if (!APPS_SCRIPT_URL) return false;
+      const payload = {
+        secret: API_SECRET,
+        id: order.id,
+        game: order.game,
+        packageName: order.packageName,
+        price: order.price,
+        playerId: order.playerId,
+        transactionId: order.transactionId,
+        hasReceipt: order.hasReceipt,
+        status: order.status,
+        createdAt: order.createdAt
+      };
+      await fetch(APPS_SCRIPT_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
       });
+      return true;
     }
 
     async function submitOrder(e) {
@@ -543,32 +591,56 @@
       const playerId = document.getElementById('playerId').value.trim();
       const transactionId = document.getElementById('trxId').value.trim();
       const file = document.getElementById('receiptFile').files[0];
-      const receiptData = await fileToDataUrl(file);
 
-      const newOrder = {
-        id: 'ORD-' + Date.now(),
-        game: selectedPkg.game,
-        packageName: selectedPkg.name,
-        price: Number(selectedPkg.price || 0),
-        playerId,
-        transactionId,
-        receiptData,
-        status: 'pending',
-        createdAt: new Date().toLocaleString()
-      };
-
-      let orders = [];
-      try {
-        orders = JSON.parse(localStorage.getItem(ORDERS_KEY) || '[]');
-      } catch {
-        orders = [];
+      if (!/^[A-Za-z0-9_-]{4,25}$/.test(playerId)) {
+        showToast('Invalid Game UID!');
+        return;
       }
-      orders.unshift(newOrder);
-      localStorage.setItem(ORDERS_KEY, JSON.stringify(orders));
+      if (!/^[A-Za-z0-9_-]{5,30}$/.test(transactionId)) {
+        showToast('Invalid TRX ID!');
+        return;
+      }
 
-      closeModal();
-      showToast('Order placed! Check My Orders.');
-      renderOrders();
+      const check = validateReceipt(file);
+      if (!check.ok) {
+        showToast(check.msg);
+        return;
+      }
+
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      btn.textContent = 'Submitting...';
+
+      try {
+        const newOrder = {
+          id: 'ORD-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase(),
+          game: selectedPkg.game,
+          packageName: selectedPkg.name,
+          price: Math.max(0, Number(selectedPkg.price || 0)),
+          playerId,
+          transactionId,
+          hasReceipt: check.hasReceipt,
+          status: 'pending',
+          createdAt: new Date().toLocaleString()
+        };
+
+        let orders = [];
+        try {
+          orders = JSON.parse(localStorage.getItem(ORDERS_KEY) || '[]');
+        } catch {
+          orders = [];
+        }
+        orders.unshift(newOrder);
+        localStorage.setItem(ORDERS_KEY, JSON.stringify(orders.slice(0, 50)));
+
+        const sent = await sendOrderToSheet(newOrder);
+        closeModal();
+        showToast(sent ? 'Order sent to sheet!' : 'Order saved locally!');
+        renderOrders();
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Place Order';
+      }
     }
 
     function renderOrders() {
@@ -581,44 +653,9 @@
       }
 
       if (!Array.isArray(orders) || !orders.length) {
-        container.innerHTML = '<div class="order-card sub">Abhi koi order place nahi hua.</div>';
+        container.innerHTML = '<div class="order-card sub">No orders placed yet.</div>';
         return;
       }
 
       container.innerHTML = orders.map(o => {
-        const st = String(o.status || 'pending').toLowerCase();
-        return `
-          <div class="order-card">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-              <strong>${escapeHtml(o.game)} — ${escapeHtml(o.packageName)}</strong>
-              <span class="status ${st}">${escapeHtml(st)}</span>
-            </div>
-            <div>PKR ${Number(o.price || 0)} • UID: <strong>${escapeHtml(o.playerId)}</strong></div>
-            <div class="sub">TRX ID: ${escapeHtml(o.transactionId)} • ${escapeHtml(o.createdAt || '')}</div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function switchView(view) {
-      const isStore = view === 'store';
-      document.getElementById('storeView').style.display = isStore ? 'block' : 'none';
-      document.getElementById('ordersView').style.display = !isStore ? 'block' : 'none';
-      document.getElementById('navStore').className = isStore ? 'nav-btn active' : 'nav-btn';
-      document.getElementById('navOrders').className = !isStore ? 'nav-btn active' : 'nav-btn';
-      if (!isStore) renderOrders();
-    }
-
-    function showToast(msg) {
-      const el = document.getElementById('toast');
-      el.textContent = msg;
-      el.style.display = 'block';
-      clearTimeout(window.__t);
-      window.__t = setTimeout(() => { el.style.display = 'none'; }, 1800);
-    }
-
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/
-  
+        const st = String(o.status || 'pending')
