@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gami-lly — UC & Diamonds Store</title>
+  <style>
+    :root {
+      --bg: #0b0c12;
+      --card: #141724;
+      --card-2: #1c2134;
+      --text: #f5f7fc;
+      --muted: #9aa3b8;
+      --gold: #f59e0b;
+      --cyan: #22d3ee;
+      --accent: #9b5cff;
+      --green: #22c55e;
+      --red: #ef4444;
+      --border: rgba(255, 255, 255, 0.1);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 84px;
+    }
+
+    .wrap {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .brand-title {
+      font-size: 20px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.16);
+      color: #86efac;
+      border: 1px solid rgba(34, 197, 94, 0.35);
+    }
+
+    .sub {
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 2px;
+    }
+
+    .hero {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.14), rgba(155, 92, 255, 0.14));
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .hero-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      color: #fde68a;
+      background: rgba(245, 158, 11, 0.18);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+
+    .hero h2 {
+      margin: 0 0 4px;
+      font-size: 20px;
+    }
+
+    .hero p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .tab-btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 12px;
+      border-radius: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .tab-btn.active-pubg {
+      background: rgba(245, 158, 11, 0.18);
+      border-color: var(--gold);
+      color: #fef3c7;
+    }
+
+    .tab-btn.active-ff {
+      background: rgba(34, 211, 238, 0.16);
+      border-color: var(--cyan);
+      color: #cffafe;
+    }
+
+    .sec-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .sec-head h3 {
+      margin: 0;
+      font-size: 15px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .pkg-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.12s ease;
+    }
+
+    .pkg-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+
+    .pkg-game {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .pkg-name {
+      font-size: 16px;
+      font-weight: 800;
+      margin: 4px 0 8px;
+    }
+
+    .pkg-bottom {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+    }
+
+    .pkg-price {
+      font-weight: 700;
+      color: #fde68a;
+    }
+
+    .pkg-select {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 460px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .pay-box {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin: 12px 0;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin: 10px 0 4px;
+    }
+
+    input, button {
+      font: inherit;
+    }
+
+    input[type="text"], input[type="file"] {
+      width: 100%;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      width: 100%;
+      margin-top: 14px;
+      padding: 12px;
+      background: var(--accent);
+      border-color: transparent;
+      color: #fff;
+    }
+
+    .order-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 10px;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .status {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .status.pending { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+    .status.completed { background: rgba(34, 197, 94, 0.2); color: #86efac; }
+    .status.rejected { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: #10131e;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      z-index: 40;
+    }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      padding: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .nav-btn.active {
+      color: var(--text);
+      background: rgba(155, 92, 255, 0.14);
+    }
+
+    .toast {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      background: var(--green);
+      color: #07120b;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-weight: 800;
+      display: none;
+      z-index: 100;
+    }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast">Order submitted!</div>
+
+  <div class="wrap">
+    <div class="topbar">
+      <div>
+        <div class="brand-title">Gami-lly <span class="pill">PKR</span></div>
+        <div class="sub">Direct UID Top-Up • Easypaisa Verified</div>
+      </div>
+      <button class="btn" onclick="renderAll()">Refresh</button>
+    </div>
+
+    <div id="storeView">
+      <div class="hero">
+        <div>
+          <span id="heroTag" class="hero-tag">PUBG MOBILE GLOBAL</span>
+          <h2 id="heroTitle">Instant UC Top-Up</h2>
+          <p id="heroSub">Enter Character UID & Easypaisa TRX ID inside app</p>
+        </div>
+        <div id="heroEmblem"></div>
+      </div>
+
+      <div class="tabs">
+        <button id="tabPubg" class="tab-btn active-pubg" onclick="switchGame('PUBG Mobile')">PUBG Mobile (UC)</button>
+        <button id="tabFf" class="tab-btn" onclick="switchGame('Free Fire')">Free Fire (Diamonds)</button>
+      </div>
+
+      <div class="sec-head">
+        <div>
+          <h3 id="secTitle">PUBG UC PACKAGES</h3>
+          <div class="sub">Select a package to checkout directly inside Gami-lly</div>
+        </div>
+        <span class="pill" style="background: rgba(255,255,255,0.06); color: var(--muted); border-color: var(--border);">Easypaisa Only</span>
+      </div>
+
+      <div id="packagesGrid" class="grid"></div>
+    </div>
+
+    <div id="ordersView" style="display:none;">
+      <h3 style="margin:0 0 10px;">My Orders</h3>
+      <div id="myOrdersList"></div>
+    </div>
+  </div>
+
+  <div id="checkoutModal" class="modal-backdrop">
+    <div class="modal">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong id="modalTitle">Checkout</strong>
+        <button class="btn" onclick="closeModal()">✕</button>
+      </div>
+
+      <div class="pay-box">
+        <div><strong>Easypaisa Payment Details</strong></div>
+        <div>Account Name: <strong>Muzamil Akhtar</strong></div>
+        <div>Account Number: <strong id="epNumber">03360807131</strong></div>
+        <button class="btn" style="margin-top:6px; padding:6px 10px; font-size:12px;" onclick="copyNumber()">Copy Number</button>
+      </div>
+
+      <form id="orderForm" onsubmit="submitOrder(event)">
+        <label for="playerId">Game UID / Player ID</label>
+        <input id="playerId" type="text" required placeholder="e.g. 5123456789" />
+
+        <label for="trxId">Easypaisa Transaction ID (TRX ID)</label>
+        <input id="trxId" type="text" required placeholder="e.g. 12345678901" />
+
+        <label for="receiptFile">Payment Screenshot (Optional)</label>
+        <input id="receiptFile" type="file" accept="image/*" />
+
+        <button type="submit" class="btn btn-primary">Place Order</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="bottom-nav">
+    <button id="navStore" class="nav-btn active" onclick="switchView('store')">Store</button>
+    <button id="navOrders" class="nav-btn" onclick="switchView('orders')">My Orders</button>
+  </div>
+
+  <script>
+    const PKG_KEY = 'gamilly_packages_v1';
+    const ORDERS_KEY = 'gamilly_orders_v1';
+
+    const DEFAULT_PACKAGES = [
+      { id: 'pubg-1', game: 'PUBG Mobile', name: '0 UC', price: 0, active: true },
+      { id: 'pubg-2', game: 'PUBG Mobile', name: '0 UC', price: 0, active: true },
+      { id: 'pubg-3', game: 'PUBG Mobile', name: '0 UC', price: 0, active: true },
+      { id: 'pubg-4', game: 'PUBG Mobile', name: '0 UC', price: 0, active: true },
+      { id: 'pubg-5', game: 'PUBG Mobile', name: '0 UC', price: 0, active: true },
+      { id: 'pubg-6', game: 'PUBG Mobile', name: '0 UC', price: 0, active: true },
+      { id: 'ff-1', game: 'Free Fire', name: '0 Diamonds', price: 0, active: true },
+      { id: 'ff-2', game: 'Free Fire', name: '0 Diamonds', price: 0, active: true },
+      { id: 'ff-3', game: 'Free Fire', name: '0 Diamonds', price: 0, active: true },
+      { id: 'ff-4', game: 'Free Fire', name: '0 Diamonds', price: 0, active: true },
+      { id: 'ff-5', game: 'Free Fire', name: '0 Diamonds', price: 0, active: true },
+      { id: 'ff-6', game: 'Free Fire', name: '0 Diamonds', price: 0, active: true },
+      { id: 'ff-7', game: 'Free Fire', name: '0 Diamonds', price: 0, active: true },
+      { id: 'ff-8', game: 'Free Fire', name: 'Weekly Membership', price: 0, active: true }
+    ];
+
+    let activeGame = 'PUBG Mobile';
+    let selectedPkg = null;
+
+    function ucSvg(size = 34) {
+      return `<svg width="${size}" height="${size}" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <circle cx="24" cy="24" r="21" fill="#f59e0b" fill-opacity="0.18" stroke="#fbbf24" stroke-width="2.5"/>
+        <circle cx="24" cy="24" r="15" fill="#f59e0b" fill-opacity="0.28"/>
+        <text x="24" y="29" text-anchor="middle" fill="#fde68a" font-size="14" font-weight="900" font-family="system-ui, sans-serif">UC</text>
+      </svg>`;
+    }
+
+    function diamondSvg(size = 34) {
+      return `<svg width="${size}" height="${size}" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <polygon points="14,10 34,10 42,20 24,40 6,20" fill="#22d3ee" fill-opacity="0.22" stroke="#67e8f9" stroke-width="2.4" stroke-linejoin="round"/>
+        <line x1="6" y1="20" x2="42" y2="20" stroke="#67e8f9" stroke-width="1.8"/>
+        <polyline points="14,10 19,20 24,40 29,20 34,10" stroke="#a5f3fc" stroke-width="1.5" fill="none"/>
+      </svg>`;
+    }
+
+    function getPackages() {
+      try {
+        const raw = localStorage.getItem(PKG_KEY);
+        if (!raw) return [...DEFAULT_PACKAGES];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) && parsed.length ? parsed : [...DEFAULT_PACKAGES];
+      } catch {
+        return [...DEFAULT_PACKAGES];
+      }
+    }
+
+    function switchGame(game) {
+      activeGame = game;
+      const isPubg = game === 'PUBG Mobile';
+
+      document.getElementById('tabPubg').className = isPubg ? 'tab-btn active-pubg' : 'tab-btn';
+      document.getElementById('tabFf').className = !isPubg ? 'tab-btn active-ff' : 'tab-btn';
+
+      document.getElementById('heroTag').textContent = isPubg ? 'PUBG MOBILE GLOBAL' : 'FREE FIRE TOP-UP';
+      document.getElementById('heroTitle').textContent = isPubg ? 'Instant UC Top-Up' : 'Instant Diamonds Top-Up';
+      document.getElementById('heroSub').textContent = isPubg
+        ? 'Enter Character UID & Easypaisa TRX ID inside app'
+        : 'Enter Player UID & Easypaisa TRX ID inside app';
+      document.getElementById('heroEmblem').innerHTML = isPubg ? ucSvg(46) : diamondSvg(46);
+
+      document.getElementById('secTitle').textContent = isPubg ? 'PUBG UC PACKAGES' : 'FREE FIRE PACKAGES';
+      renderPackages();
+    }
+
+    function renderPackages() {
+      const grid = document.getElementById('packagesGrid');
+      const list = getPackages().filter(p => p.game === activeGame && p.active !== false);
+      const isPubg = activeGame === 'PUBG Mobile';
+
+      if (!list.length) {
+        grid.innerHTML = '<div class="pkg-card"><div class="sub">No active packages right now.</div></div>';
+        return;
+      }
+
+      grid.innerHTML = list.map(pkg => `
+        <div class="pkg-card" onclick="openCheckout('${pkg.id}')">
+          <div>
+            <div class="pkg-game">${escapeHtml(pkg.game)}</div>
+            <div class="pkg-name">${escapeHtml(pkg.name)}</div>
+            <div class="pkg-bottom">
+              <span class="pkg-price">PKR ${Number(pkg.price || 0)}</span>
+              <span class="pkg-select">Select &gt;</span>
+            </div>
+          </div>
+          <div>${isPubg ? ucSvg(36) : diamondSvg(36)}</div>
+        </div>
+      `).join('');
+    }
+
+    function openCheckout(id) {
+      const pkg = getPackages().find(p => p.id === id);
+      if (!pkg) return;
+      selectedPkg = pkg;
+      document.getElementById('modalTitle').textContent = `${pkg.game} — ${pkg.name} (PKR ${Number(pkg.price || 0)})`;
+      document.getElementById('orderForm').reset();
+      document.getElementById('checkoutModal').classList.add('open');
+    }
+
+    function closeModal() {
+      document.getElementById('checkoutModal').classList.remove('open');
+      selectedPkg = null;
+    }
+
+    function copyNumber() {
+      const num = document.getElementById('epNumber').textContent.trim();
+      navigator.clipboard?.writeText(num);
+      showToast('Easypaisa number copied!');
+    }
+
+    function fileToDataUrl(file) {
+      return new Promise(resolve => {
+        if (!file) return resolve('');
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => resolve('');
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function submitOrder(e) {
+      e.preventDefault();
+      if (!selectedPkg) return;
+
+      const playerId = document.getElementById('playerId').value.trim();
+      const transactionId = document.getElementById('trxId').value.trim();
+      const file = document.getElementById('receiptFile').files[0];
+      const receiptData = await fileToDataUrl(file);
+
+      const newOrder = {
+        id: 'ORD-' + Date.now(),
+        game: selectedPkg.game,
+        packageName: selectedPkg.name,
+        price: Number(selectedPkg.price || 0),
+        playerId,
+        transactionId,
+        receiptData,
+        status: 'pending',
+        createdAt: new Date().toLocaleString()
+      };
+
+      let orders = [];
+      try {
+        orders = JSON.parse(localStorage.getItem(ORDERS_KEY) || '[]');
+      } catch {
+        orders = [];
+      }
+      orders.unshift(newOrder);
+      localStorage.setItem(ORDERS_KEY, JSON.stringify(orders));
+
+      closeModal();
+      showToast('Order placed! Check My Orders.');
+      renderOrders();
+    }
+
+    function renderOrders() {
+      const container = document.getElementById('myOrdersList');
+      let orders = [];
+      try {
+        orders = JSON.parse(localStorage.getItem(ORDERS_KEY) || '[]');
+      } catch {
+        orders = [];
+      }
+
+      if (!Array.isArray(orders) || !orders.length) {
+        container.innerHTML = '<div class="order-card sub">Abhi koi order place nahi hua.</div>';
+        return;
+      }
+
+      container.innerHTML = orders.map(o => {
+        const st = String(o.status || 'pending').toLowerCase();
+        return `
+          <div class="order-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <strong>${escapeHtml(o.game)} — ${escapeHtml(o.packageName)}</strong>
+              <span class="status ${st}">${escapeHtml(st)}</span>
+            </div>
+            <div>PKR ${Number(o.price || 0)} • UID: <strong>${escapeHtml(o.playerId)}</strong></div>
+            <div class="sub">TRX ID: ${escapeHtml(o.transactionId)} • ${escapeHtml(o.createdAt || '')}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function switchView(view) {
+      const isStore = view === 'store';
+      document.getElementById('storeView').style.display = isStore ? 'block' : 'none';
+      document.getElementById('ordersView').style.display = !isStore ? 'block' : 'none';
+      document.getElementById('navStore').className = isStore ? 'nav-btn active' : 'nav-btn';
+      document.getElementById('navOrders').className = !isStore ? 'nav-btn active' : 'nav-btn';
+      if (!isStore) renderOrders();
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(window.__t);
+      window.__t = setTimeout(() => { el.style.display = 'none'; }, 1800);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/
+  
