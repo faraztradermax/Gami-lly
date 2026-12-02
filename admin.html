@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gami-lly Admin Panel</title>
+  <style>
+    :root {
+      --bg: #0b0c12;
+      --card: #141724;
+      --card-2: #1b2032;
+      --text: #f4f6fb;
+      --muted: #9aa3b8;
+      --accent: #9b5cff;
+      --accent-2: #22c55e;
+      --danger: #ef4444;
+      --border: rgba(255, 255, 255, 0.1);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+    }
+
+    .container {
+      max-width: 820px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 24px;
+    }
+
+    .sub {
+      color: var(--muted);
+      margin: 0 0 18px;
+      font-size: 14px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .pkg-left {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      flex: 1;
+      min-width: 240px;
+    }
+
+    .badge {
+      font-size: 12px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: var(--card-2);
+      color: var(--muted);
+    }
+
+    input, select, button {
+      font: inherit;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      background: var(--card-2);
+      color: var(--text);
+    }
+
+    input.name-input {
+      width: 170px;
+    }
+
+    input.price-input {
+      width: 110px;
+    }
+
+    button {
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    button:hover {
+      filter: brightness(1.08);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: transparent;
+      color: #fff;
+    }
+
+    .btn-save {
+      background: var(--accent-2);
+      border-color: transparent;
+      color: #08130c;
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.16);
+      border-color: rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+    }
+
+    .section-title {
+      font-size: 18px;
+      margin: 22px 0 10px;
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .order-meta {
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      background: var(--accent-2);
+      color: #07120b;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-weight: 700;
+      display: none;
+      z-index: 99;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Gami-lly Admin Panel</h1>
+    <p class="sub">PUBG UC aur Free Fire Diamonds ki quantity, price, aur upar-neeche tarteeb set karein.</p>
+
+    <div class="card">
+      <div class="row">
+        <div>
+          <strong>Naya Package Add Karein</strong>
+          <div class="muted">Game chunein, quantity/naam aur PKR price likhein</div>
+        </div>
+        <div class="pkg-left">
+          <select id="newGame">
+            <option value="PUBG Mobile">PUBG Mobile</option>
+            <option value="Free Fire">Free Fire</option>
+          </select>
+          <input id="newName" type="text" placeholder="e.g. 60 UC / 100 Diamonds" />
+          <input id="newPrice" type="number" min="0" placeholder="PKR Price" class="price-input" />
+          <button class="btn-primary" onclick="addPackage()">+ Add</button>
+        </div>
+      </div>
+    </div>
+
+    <h2 class="section-title">PUBG Mobile Packages</h2>
+    <div id="pubgList"></div>
+
+    <h2 class="section-title">Free Fire Packages</h2>
+    <div id="ffList"></div>
+
+    <h2 class="section-title">Orders (Local Browser Preview)</h2>
+    <div id="ordersList"></div>
+  </div>
+
+  <div id="toast" class="toast">Saved!</div>
+
+  <script>
+    const STORAGE_KEY = 'gamilly_packages_v1';
+    const ORDERS_KEY = 'gamilly_orders_v1';
+
+    const DEFAULT_PACKAGES = [
+      { id: 'pubg-1', game: 'PUBG Mobile', name: '0 UC', price: 0, active: true },
+      { id: 'pubg-2', game: 'PUBG Mobile', name: '0 UC', price: 0, active: true },
+      { id: 'pubg-3', game: 'PUBG Mobile', name: '0 UC', price: 0, active: true },
+      { id: 'pubg-4', game: 'PUBG Mobile', name: '0 UC', price: 0, active: true },
+      { id: 'pubg-5', game: 'PUBG Mobile', name: '0 UC', price: 0, active: true },
+      { id: 'pubg-6', game: 'PUBG Mobile', name: '0 UC', price: 0, active: true },
+
+      { id: 'ff-1', game: 'Free Fire', name: '0 Diamonds', price: 0, active: true },
+      { id: 'ff-2', game: 'Free Fire', name: '0 Diamonds', price: 0, active: true },
+      { id: 'ff-3', game: 'Free Fire', name: '0 Diamonds', price: 0, active: true },
+      { id: 'ff-4', game: 'Free Fire', name: '0 Diamonds', price: 0, active: true },
+      { id: 'ff-5', game: 'Free Fire', name: '0 Diamonds', price: 0, active: true },
+      { id: 'ff-6', game: 'Free Fire', name: '0 Diamonds', price: 0, active: true },
+      { id: 'ff-7', game: 'Free Fire', name: '0 Diamonds', price: 0, active: true },
+      { id: 'ff-8', game: 'Free Fire', name: 'Weekly Membership', price: 0, active: true }
+    ];
+
+    let packages = loadPackages();
+
+    function loadPackages() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return [...DEFAULT_PACKAGES];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) && parsed.length ? parsed : [...DEFAULT_PACKAGES];
+      } catch {
+        return [...DEFAULT_PACKAGES];
+      }
+    }
+
+    function savePackages(msg = 'Saved!') {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(packages));
+      render();
+      showToast(msg);
+    }
+
+    function showToast(text) {
+      const el = document.getElementById('toast');
+      el.textContent = text;
+      el.style.display = 'block';
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        el.style.display = 'none';
+      }, 1800);
+    }
+
+    function addPackage() {
+      const game = document.getElementById('newGame').value;
+      const name = document.getElementById('newName').value.trim();
+      const price = Number(document.getElementById('newPrice').value || 0);
+      if (!name) return alert('Package ka naam/quantity likhein.');
+
+      packages.push({
+        id: 'pkg-' + Date.now(),
+        game,
+        name,
+        price: price < 0 ? 0 : price,
+        active: true
+      });
+
+      document.getElementById('newName').value = '';
+      document.getElementById('newPrice').value = '';
+      savePackages('Package add ho gaya!');
+    }
+
+    function updatePackage(id) {
+      const nameEl = document.getElementById('name-' + id);
+      const priceEl = document.getElementById('price-' + id);
+      const pkg = packages.find(p => p.id === id);
+      if (!pkg || !nameEl || !priceEl) return;
+
+      const newName = nameEl.value.trim();
+      const newPrice = Number(priceEl.value || 0);
+      if (!newName) return alert('Naam khali nahi ho sakta.');
+
+      pkg.name = newName;
+      pkg.price = newPrice < 0 ? 0 : newPrice;
+      savePackages('Update save ho gaya!');
+    }
+
+    function toggleActive(id) {
+      const pkg = packages.find(p => p.id === id);
+      if (!pkg) return;
+      pkg.active = !pkg.active;
+      savePackages(pkg.active ? 'Package ON kar diya' : 'Package OFF kar diya');
+    }
+
+    function movePackage(id, direction) {
+      const pkg = packages.find(p => p.id === id);
+      if (!pkg) return;
+
+      const sameGameIndices = packages
+        .map((p, idx) => ({ p, idx }))
+        .filter(item => item.p.game === pkg.game)
+        .map(item => item.idx);
+
+      const pos = sameGameIndices.indexOf(packages.indexOf(pkg));
+      const targetPos = pos + direction;
+      if (targetPos < 0 || targetPos >= sameGameIndices.length) return;
+
+      const currentIdx = sameGameIndices[pos];
+      const targetIdx = sameGameIndices[targetPos];
+
+      const temp = packages[currentIdx];
+      packages[currentIdx] = packages[targetIdx];
+      packages[targetIdx] = temp;
+
+      savePackages(direction < 0 ? 'Upar move kar diya' : 'Neeche move kar diya');
+    }
+
+    function deletePackage(id) {
+      packages = packages.filter(p => p.id !== id);
+      savePackages('Package delete ho gaya');
+    }
+
+    function renderGameSection(gameName, containerId) {
+      const container = document.getElementById(containerId);
+      const list = packages.filter(p => p.game === gameName);
+
+      if (!list.length) {
+        container.innerHTML = '<div class="card muted">Koi package nahi hai.</div>';
+        return;
+      }
+
+      container.innerHTML = list.map((pkg, idx) => `
+        <div class="card">
+          <div class="row">
+            <div class="pkg-left">
+              <span class="badge">#${idx + 1}</span>
+              <input id="name-${pkg.id}" class="name-input" type="text" value="${escapeHtml(pkg.name)}" />
+              <input id="price-${pkg.id}" class="price-input" type="number" min="0" value="${pkg.price}" />
+              <span class="badge">${pkg.active ? 'Active' : 'Hidden'}</span>
+            </div>
+            <div class="actions" style="margin-top:0;">
+              <button onclick="movePackage('${pkg.id}', -1)" title="Move Up">↑</button>
+              <button onclick="movePackage('${pkg.id}', 1)" title="Move Down">↓</button>
+              <button class="btn-save" onclick="updatePackage('${pkg.id}')">Save</button>
+              <button onclick="toggleActive('${pkg.id}')">${pkg.active ? 'Hide' : 'Show'}</button>
+              <button class="btn-danger" onclick="deletePackage('${pkg.id}')">Delete</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderOrders() {
+      const container = document.getElementById('ordersList');
+      let orders = [];
+      try {
+        orders = JSON.parse(localStorage.getItem(ORDERS_KEY) || '[]');
+      } catch {
+        orders = [];
+      }
+
+      if (!Array.isArray(orders) || !orders.length) {
+        container.innerHTML = '<div class="card muted">Abhi is browser mein koi order save nahi hai.</div>';
+        return;
+      }
+
+      container.innerHTML = orders.map((o, i) => `
+        <div class="card">
+          <div class="order-meta">
+            <strong>${escapeHtml(o.game || '')} — ${escapeHtml(o.packageName || '')}</strong>
+            <div>Player ID: ${escapeHtml(o.playerId || '')} | TRX ID: ${escapeHtml(o.transactionId || '')}</div>
+            <div>Price: PKR ${Number(o.price || 0)} | Status: <strong>${escapeHtml(o.status || 'pending')}</strong></div>
+          </div>
+          <div class="actions">
+            <button class="btn-save" onclick="setOrderStatus(${i}, 'completed')">Completed</button>
+            <button class="btn-danger" onclick="setOrderStatus(${i}, 'rejected')">Rejected</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function setOrderStatus(index, status) {
+      try {
+        const orders = JSON.parse(localStorage.getItem(ORDERS_KEY) || '[]');
+        if (!orders[index]) return;
+        orders[index].status = status;
+        localStorage.setItem(ORDERS_KEY, JSON.stringify(orders));
+        renderOrders();
+        showToast('Order status updated: ' + status);
+      } catch {}
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function render() {
+      renderGameSection('PUBG Mobile', 'pubgList');
+      renderGameSection('Free Fire', 'ffList');
+      renderOrders();
+    }
+
+    render();
+  </script>
+</body>
+      </html>
+      
