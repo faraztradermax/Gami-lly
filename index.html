@@ -153,6 +153,16 @@
       overflow-y: auto;
     }
 
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .modal-head h3 { margin: 0; font-size: 17px; }
+
     .pay-box {
       background: var(--card-2);
       border: 1px solid var(--border);
@@ -277,5 +287,245 @@
     <div id="storeView">
       <div class="hero">
         <div>
-          <span id="heroTag" class="
-            
+          <span id="heroTag" class="hero-tag">INSTANT UID DELIVERY</span>
+          <h2 id="heroTitle">PUBG Mobile UC</h2>
+          <p id="heroDesc">Select a pack, enter your Player UID, and pay via Easypaisa.</p>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <button id="pubgTab" class="tab-btn active-pubg" type="button">PUBG UC</button>
+        <button id="ffTab" class="tab-btn" type="button">Free Fire Diamonds</button>
+      </div>
+
+      <div class="sec-head">
+        <h3 id="secTitle">Available Packages</h3>
+        <span id="pkgCount" class="sub"></span>
+      </div>
+
+      <div id="pkgGrid" class="grid"></div>
+    </div>
+
+    <div id="ordersView" style="display: none;">
+      <div class="sec-head">
+        <h3>My Orders</h3>
+        <span class="sub">Local History</span>
+      </div>
+      <div id="ordersList"></div>
+    </div>
+  </div>
+
+  <div id="orderModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="modalTitle">Place Order</h3>
+        <button id="closeModalBtn" class="btn" type="button">✕</button>
+      </div>
+      <div id="modalPkgSummary" class="sub"></div>
+
+      <div class="pay-box">
+        <strong>Easypaisa Payment Details</strong><br />
+        Number: <strong>03360807131</strong><br />
+        Title: <strong>Muzamil Akhtar</strong>
+      </div>
+
+      <form id="orderForm">
+        <label for="playerUid">Player UID</label>
+        <input id="playerUid" type="text" placeholder="Enter your UID" required />
+
+        <label for="trxId">Transaction ID (TID)</label>
+        <input id="trxId" type="text" placeholder="Enter Easypaisa TID" required />
+
+        <label for="proofFile">Payment Screenshot (Optional)</label>
+        <input id="proofFile" type="file" accept="image/*" />
+
+        <button class="btn btn-primary" type="submit">Submit Order</button>
+      </form>
+    </div>
+  </div>
+
+  <nav class="bottom-nav">
+    <button id="navStore" class="nav-btn active" type="button">Store</button>
+    <button id="navOrders" class="nav-btn" type="button">Orders</button>
+  </nav>
+
+  <script>
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxH_SDs1clG8m3AFhxERIQipqoUf8ZB1UGMJS6Xi1FBMyEaDcIHlPpZCoYadCawX-4v/exec";
+
+    const PACKAGES = {
+      pubg: [
+        { id: "uc-60", game: "PUBG UC", name: "60 UC", price: "Rs. 260" },
+        { id: "uc-325", game: "PUBG UC", name: "325 UC", price: "Rs. 1,320" },
+        { id: "uc-660", game: "PUBG UC", name: "660 UC", price: "Rs. 2,620" },
+        { id: "uc-1800", game: "PUBG UC", name: "1,800 UC", price: "Rs. 6,950" }
+      ],
+      ff: [
+        { id: "ff-100", game: "Free Fire", name: "100 Diamonds", price: "Rs. 250" },
+        { id: "ff-310", game: "Free Fire", name: "310 Diamonds", price: "Rs. 740" },
+        { id: "ff-520", game: "Free Fire", name: "520 Diamonds", price: "Rs. 1,220" },
+        { id: "ff-1060", game: "Free Fire", name: "1,060 Diamonds", price: "Rs. 2,420" }
+      ]
+    };
+
+    let activeGame = "pubg";
+    let selectedPkg = null;
+
+    const pkgGrid = document.getElementById("pkgGrid");
+    const pkgCount = document.getElementById("pkgCount");
+    const heroTitle = document.getElementById("heroTitle");
+    const heroDesc = document.getElementById("heroDesc");
+    const pubgTab = document.getElementById("pubgTab");
+    const ffTab = document.getElementById("ffTab");
+    const orderModal = document.getElementById("orderModal");
+    const modalPkgSummary = document.getElementById("modalPkgSummary");
+    const orderForm = document.getElementById("orderForm");
+    const ordersList = document.getElementById("ordersList");
+    const storeView = document.getElementById("storeView");
+    const ordersView = document.getElementById("ordersView");
+    const navStore = document.getElementById("navStore");
+    const navOrders = document.getElementById("navOrders");
+    const toast = document.getElementById("toast");
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.style.display = "block";
+      setTimeout(() => { toast.style.display = "none"; }, 2500);
+    }
+
+    function renderPackages() {
+      const list = PACKAGES[activeGame] || [];
+      pkgCount.textContent = list.length + " packs";
+
+      if (activeGame === "pubg") {
+        heroTitle.textContent = "PUBG Mobile UC";
+        heroDesc.textContent = "Select a pack, enter your Player UID, and pay via Easypaisa.";
+        pubgTab.className = "tab-btn active-pubg";
+        ffTab.className = "tab-btn";
+      } else {
+        heroTitle.textContent = "Free Fire Diamonds";
+        heroDesc.textContent = "Direct UID top-up with fast Easypaisa verification.";
+        pubgTab.className = "tab-btn";
+        ffTab.className = "tab-btn active-ff";
+      }
+
+      pkgGrid.innerHTML = list.map(pkg => `
+        <div class="pkg-card" onclick="openOrderModal('${pkg.id}')">
+          <div>
+            <div class="pkg-game">${pkg.game}</div>
+            <div class="pkg-name">${pkg.name}</div>
+            <div class="pkg-bottom">
+              <span class="pkg-price">${pkg.price}</span>
+              <span class="pkg-select">Buy →</span>
+            </div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function openOrderModal(pkgId) {
+      const all = [...PACKAGES.pubg, ...PACKAGES.ff];
+      selectedPkg = all.find(p => p.id === pkgId);
+      if (!selectedPkg) return;
+      modalPkgSummary.textContent = `${selectedPkg.game} — ${selectedPkg.name} (${selectedPkg.price})`;
+      orderModal.classList.add("open");
+    }
+
+    function closeOrderModal() {
+      orderModal.classList.remove("open");
+      orderForm.reset();
+    }
+
+    function getOrders() {
+      try {
+        return JSON.parse(localStorage.getItem("gamilly_orders") || "[]");
+      } catch {
+        return [];
+      }
+    }
+
+    function saveOrder(order) {
+      const orders = getOrders();
+      orders.unshift(order);
+      localStorage.setItem("gamilly_orders", JSON.stringify(orders));
+    }
+
+    function renderOrders() {
+      const orders = getOrders();
+      if (!orders.length) {
+        ordersList.innerHTML = `<div class="order-card">No orders yet. Select a package from Store to place an order.</div>`;
+        return;
+      }
+      ordersList.innerHTML = orders.map(o => `
+        <div class="order-card">
+          <div><strong>${o.pkgName}</strong> — ${o.pkgPrice} <span class="status">${o.status || "pending"}</span></div>
+          <div>UID: <strong>${o.uid}</strong> | TID: <strong>${o.tid}</strong></div>
+          <div class="sub">${o.date}</div>
+        </div>
+      `).join("");
+    }
+
+    orderForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!selectedPkg) return;
+
+      const uid = document.getElementById("playerUid").value.trim();
+      const tid = document.getElementById("trxId").value.trim();
+      if (!uid || !tid) return;
+
+      const order = {
+        id: "GM-" + Date.now(),
+        game: selectedPkg.game,
+        pkgName: selectedPkg.name,
+        pkgPrice: selectedPkg.price,
+        uid,
+        tid,
+        status: "pending",
+        date: new Date().toLocaleString()
+      };
+
+      saveOrder(order);
+      renderOrders();
+      closeOrderModal();
+      showToast("Order submitted!");
+
+      try {
+        await fetch(SCRIPT_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(order)
+        });
+      } catch (err) {
+        console.error(err);
+      }
+    });
+
+    pubgTab.addEventListener("click", () => { activeGame = "pubg"; renderPackages(); });
+    ffTab.addEventListener("click", () => { activeGame = "ff"; renderPackages(); });
+    document.getElementById("closeModalBtn").addEventListener("click", closeOrderModal);
+    document.getElementById("refreshBtn").addEventListener("click", () => {
+      renderPackages();
+      renderOrders();
+      showToast("Refreshed");
+    });
+
+    navStore.addEventListener("click", () => {
+      storeView.style.display = "block";
+      ordersView.style.display = "none";
+      navStore.classList.add("active");
+      navOrders.classList.remove("active");
+    });
+
+    navOrders.addEventListener("click", () => {
+      storeView.style.display = "none";
+      ordersView.style.display = "block";
+      navOrders.classList.add("active");
+      navStore.classList.remove("active");
+      renderOrders();
+    });
+
+    renderPackages();
+    renderOrders();
+  </script>
+</body>
+</html>
