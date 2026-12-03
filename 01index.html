@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0b0c12" />
-  <title>Gami-lly Admin</title>
+  <title>Gami-lly Admin Control</title>
   <style>
     :root {
       --bg: #0b0c12;
@@ -27,14 +27,10 @@
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding-bottom: 40px;
+      padding-bottom: 48px;
     }
 
-    .wrap {
-      max-width: 720px;
-      margin: 0 auto;
-      padding: 16px;
-    }
+    .wrap { max-width: 740px; margin: 0 auto; padding: 16px; }
 
     .topbar {
       display: flex;
@@ -44,21 +40,13 @@
       margin-bottom: 14px;
     }
 
-    .title {
-      font-size: 20px;
-      font-weight: 800;
-    }
-
-    .sub {
-      color: var(--muted);
-      font-size: 12px;
-      margin-top: 2px;
-    }
+    .title { font-size: 20px; font-weight: 800; }
+    .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
 
     .tabs {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
       margin-bottom: 14px;
     }
 
@@ -66,14 +54,15 @@
       background: var(--card);
       border: 1px solid var(--border);
       color: var(--text);
-      padding: 11px;
+      padding: 11px 8px;
       border-radius: 12px;
       font-weight: 700;
+      font-size: 13px;
       cursor: pointer;
     }
 
     .tab-btn.active {
-      background: rgba(155, 92, 255, 0.2);
+      background: rgba(155, 92, 255, 0.22);
       border-color: var(--accent);
     }
 
@@ -81,21 +70,16 @@
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 12px;
+      padding: 13px;
       margin-bottom: 10px;
     }
 
-    .pkg-row {
+    .row-flex {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 10px;
       flex-wrap: wrap;
-    }
-
-    .pkg-name {
-      font-weight: 800;
-      font-size: 15px;
     }
 
     .controls {
@@ -105,21 +89,19 @@
       flex-wrap: wrap;
     }
 
-    input, button {
-      font: inherit;
-    }
+    label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 4px; }
 
-    input[type="text"] {
-      padding: 8px 10px;
+    input, select, button { font: inherit; }
+
+    input[type="text"], select {
+      padding: 9px 10px;
       border-radius: 10px;
       border: 1px solid var(--border);
       background: var(--card-2);
       color: var(--text);
     }
 
-    .price-input {
-      width: 120px;
-    }
+    .price-input { width: 125px; }
 
     .btn {
       border: 1px solid var(--border);
@@ -129,6 +111,12 @@
       border-radius: 10px;
       font-weight: 700;
       cursor: pointer;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: transparent;
+      color: #fff;
     }
 
     .btn-save {
@@ -142,6 +130,20 @@
       border-color: rgba(239, 68, 68, 0.4);
       color: #fca5a5;
     }
+
+    .status-pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      background: rgba(245, 158, 11, 0.2);
+      color: #fcd34d;
+    }
+
+    .status-pill.completed { background: rgba(34, 197, 94, 0.2); color: #86efac; }
+    .status-pill.rejected { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
 
     .toast {
       position: fixed;
@@ -164,33 +166,87 @@
     <div class="topbar">
       <div>
         <div class="title">Gami-lly Admin</div>
-        <div class="sub">Live Google Sheet Orders & Prices</div>
+        <div class="sub">Complete Store & Order Control</div>
       </div>
-      <button id="refreshAdminBtn" class="btn" type="button">Refresh</button>
+      <button id="refreshBtn" class="btn" type="button">Refresh</button>
     </div>
 
     <div class="tabs">
-      <button id="tabOrders" class="tab-btn active" type="button">Live Orders</button>
-      <button id="tabPackages" class="tab-btn" type="button">Packages & Rates</button>
+      <button id="tabOrders" class="tab-btn active" type="button">Orders</button>
+      <button id="tabRates" class="tab-btn" type="button">Rates & Packs</button>
+      <button id="tabSettings" class="tab-btn" type="button">Store & Pay</button>
     </div>
 
-    <div id="ordersSection">
-      <div id="adminOrdersList"><div class="card sub">Loading live orders...</div></div>
+    <div id="ordersSec">
+      <div class="card">
+        <div class="row-flex">
+          <span class="sub">Filter Orders:</span>
+          <select id="statusFilter">
+            <option value="all">All Orders</option>
+            <option value="pending">Pending Only</option>
+            <option value="completed">Completed</option>
+            <option value="rejected">Rejected</option>
+          </select>
+        </div>
+      </div>
+      <div id="ordersList"><div class="card sub">Loading orders...</div></div>
     </div>
 
-    <div id="packagesSection" style="display:none;">
-      <div id="pkgList"><div class="card sub">Loading live packages...</div></div>
+    <div id="ratesSec" style="display:none;">
+      <div class="card">
+        <div style="font-weight:800; margin-bottom:6px;">Quick Price Editor (Choose Pack)</div>
+        <div class="controls">
+          <select id="quickPackSelect" style="flex:1; min-width:170px;"></select>
+          <input id="quickPriceInput" type="text" class="price-input" placeholder="e.g. Rs. 320" />
+          <button id="quickSaveBtn" class="btn btn-save" type="button">Update Price</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="font-weight:800; margin-bottom:6px;">Add New Package</div>
+        <div class="controls">
+          <select id="newGameSelect">
+            <option value="pubg">PUBG UC</option>
+            <option value="ff">Free Fire</option>
+          </select>
+          <input id="newPackName" type="text" placeholder="e.g. 90 UC" style="width:140px;" />
+          <input id="newPackPrice" type="text" placeholder="e.g. Rs. 450" style="width:120px;" />
+          <button id="addPackBtn" class="btn btn-primary" type="button">Add</button>
+        </div>
+      </div>
+
+      <div id="pkgCardsList"></div>
+    </div>
+
+    <div id="settingsSec" style="display:none;">
+      <div class="card">
+        <div style="font-weight:800; margin-bottom:6px;">Easypaisa & Store Status</div>
+
+        <label for="epNameInput">Account Holder Name</label>
+        <input id="epNameInput" type="text" value="Muzamil Akhtar" style="width:100%;" />
+
+        <label for="epNumberInput">Easypaisa Number</label>
+        <input id="epNumberInput" type="text" value="03360807131" style="width:100%;" />
+
+        <label for="storeStatusSelect">Store Availability</label>
+        <select id="storeStatusSelect" style="width:100%;">
+          <option value="true">Open (Accepting Orders)</option>
+          <option value="false">Closed (Maintenance / Off)</option>
+        </select>
+
+        <button id="saveSettingsBtn" class="btn btn-primary" style="margin-top:12px; width:100%;" type="button">Save Store Settings</button>
+      </div>
     </div>
   </div>
 
   <script>
     (function () {
-      const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw2i8ii2-auzfO7jisbo9SOO-1pTx3s-omaFD2Vt5aiPM0YpJ9oS5dEEg1tYD-2lPYU/exec";
+      const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzoUOo7KdY6vFCnBpOaPz8UQArUo5pH0C02NvZ33J0fGodD-XG-M8ow8JATFflFoQVT/exec";
 
-      let liveOrders = [];
-      let livePackages = [];
+      let orders = [];
+      let packages = [];
 
-      function escapeHtml(str) {
+      function esc(str) {
         return String(str || "")
           .replace(/&/g, "&amp;")
           .replace(/</g, "&lt;")
@@ -199,16 +255,15 @@
           .replace(/'/g, "&#39;");
       }
 
-      function showToast(msg) {
+      function toast(msg) {
         const el = document.getElementById("toast");
-        if (!el) return;
         el.textContent = msg;
         el.style.display = "block";
-        clearTimeout(window.__at);
-        window.__at = setTimeout(function () { el.style.display = "none"; }, 1800);
+        clearTimeout(window.__t);
+        window.__t = setTimeout(() => { el.style.display = "none"; }, 1800);
       }
 
-      async function postToSheet(payload) {
+      async function sendPost(payload) {
         await fetch(SCRIPT_URL, {
           method: "POST",
           mode: "no-cors",
@@ -217,43 +272,54 @@
         });
       }
 
-      async function fetchAdminData(notify) {
+      async function loadAll(notify) {
         try {
           const res = await fetch(SCRIPT_URL, { cache: "no-store" });
           const data = await res.json();
 
-          liveOrders = Array.isArray(data.orders) ? data.orders : [];
-          const pubg = (data.packages && Array.isArray(data.packages.pubg)) ? data.packages.pubg : [];
-          const ff = (data.packages && Array.isArray(data.packages.ff)) ? data.packages.ff : [];
-          livePackages = pubg.concat(ff);
+          orders = Array.isArray(data.orders) ? data.orders : [];
+          const p1 = (data.packages && Array.isArray(data.packages.pubg)) ? data.packages.pubg : [];
+          const p2 = (data.packages && Array.isArray(data.packages.ff)) ? data.packages.ff : [];
+          packages = p1.concat(p2);
+
+          if (data.settings) {
+            document.getElementById("epNameInput").value = data.settings.epName || "Muzamil Akhtar";
+            document.getElementById("epNumberInput").value = data.settings.epNumber || "03360807131";
+            document.getElementById("storeStatusSelect").value = String(data.settings.storeOpen !== false);
+          }
 
           renderOrders();
           renderPackages();
-          if (notify) showToast("Synced with Sheet!");
-        } catch (err) {
-          console.error(err);
-          if (notify) showToast("Sync failed");
+          if (notify) toast("Synced!");
+        } catch (e) {
+          console.error(e);
+          if (notify) toast("Sync issue");
         }
       }
 
       function renderOrders() {
-        const wrap = document.getElementById("adminOrdersList");
-        if (!wrap) return;
+        const filter = document.getElementById("statusFilter").value;
+        const wrap = document.getElementById("ordersList");
+        const list = filter === "all" ? orders : orders.filter(o => (o.status || "pending") === filter);
 
-        if (!liveOrders.length) {
-          wrap.innerHTML = '<div class="card sub">Google Sheet mein abhi koi order nahi hai.</div>';
+        if (!list.length) {
+          wrap.innerHTML = '<div class="card sub">Is category mein koi order nahi hai.</div>';
           return;
         }
 
-        wrap.innerHTML = liveOrders.map(function (o) {
+        wrap.innerHTML = list.map(o => {
+          const st = (o.status || "pending").toLowerCase();
           return (
-            '<div class="card" data-id="' + escapeHtml(o.id) + '">' +
-              '<div><strong>' + escapeHtml(o.game) + ' — ' + escapeHtml(o.pkgName) + '</strong> (' + escapeHtml(o.pkgPrice) + ')</div>' +
-              '<div class="sub">UID: <strong>' + escapeHtml(o.uid) + '</strong> • TID: <strong>' + escapeHtml(o.tid) + '</strong></div>' +
-              '<div class="sub" style="margin-bottom:8px;">ID: <strong>' + escapeHtml(o.id) + '</strong> • Status: <strong>' + escapeHtml(o.status || "pending") + '</strong> • ' + escapeHtml(o.date || "") + '</div>' +
+            '<div class="card" data-id="' + esc(o.id) + '">' +
+              '<div class="row-flex" style="margin-bottom:4px;">' +
+                '<strong>' + esc(o.game) + ' — ' + esc(o.pkgName) + ' (' + esc(o.pkgPrice) + ')</strong>' +
+                '<span class="status-pill ' + esc(st) + '">' + esc(st) + '</span>' +
+              '</div>' +
+              '<div class="sub">UID: <strong>' + esc(o.uid) + '</strong> • TID: <strong>' + esc(o.tid) + '</strong></div>' +
+              '<div class="sub" style="margin-bottom:10px;">' + esc(o.id) + ' • ' + esc(o.date || "") + '</div>' +
               '<div class="controls">' +
-                '<button type="button" class="btn btn-save set-completed">Complete</button>' +
-                '<button type="button" class="btn btn-danger set-rejected">Reject</button>' +
+                '<button type="button" class="btn btn-save act-complete">Complete</button>' +
+                '<button type="button" class="btn btn-danger act-reject">Reject</button>' +
               '</div>' +
             '</div>'
           );
@@ -261,88 +327,117 @@
       }
 
       function renderPackages() {
-        const wrap = document.getElementById("pkgList");
-        if (!wrap) return;
+        const sel = document.getElementById("quickPackSelect");
+        const listWrap = document.getElementById("pkgCardsList");
 
-        if (!livePackages.length) {
-          wrap.innerHTML = '<div class="card sub">Sheet mein koi package nahi mila.</div>';
-          return;
+        sel.innerHTML = packages.map(p =>
+          '<option value="' + esc(p.name) + '" data-price="' + esc(p.price) + '">' +
+            esc(p.game) + ' — ' + esc(p.name) + ' (' + esc(p.price) + ')' +
+          '</option>'
+        ).join("");
+
+        if (sel.options.length) {
+          document.getElementById("quickPriceInput").value = sel.options[0].getAttribute("data-price") || "";
         }
 
-        wrap.innerHTML = livePackages.map(function (p) {
-          return (
-            '<div class="card" data-name="' + escapeHtml(p.name) + '">' +
-              '<div class="pkg-row">' +
-                '<div>' +
-                  '<div class="sub">' + escapeHtml(p.game) + '</div>' +
-                  '<div class="pkg-name">' + escapeHtml(p.name) + '</div>' +
-                '</div>' +
-                '<div class="controls">' +
-                  '<input type="text" class="price-input" value="' + escapeHtml(p.price) + '" />' +
-                  '<button type="button" class="btn btn-save save-price-btn">Save</button>' +
-                '</div>' +
+        listWrap.innerHTML = packages.map(p => (
+          '<div class="card" data-name="' + esc(p.name) + '">' +
+            '<div class="row-flex">' +
+              '<div>' +
+                '<div class="sub">' + esc(p.game) + '</div>' +
+                '<div style="font-weight:800;">' + esc(p.name) + '</div>' +
               '</div>' +
-            '</div>'
-          );
-        }).join("");
+              '<div class="controls">' +
+                '<input type="text" class="price-input row-price" value="' + esc(p.price) + '" />' +
+                '<button type="button" class="btn btn-save row-save">Save</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>'
+        )).join("");
       }
 
-      document.getElementById("tabOrders").addEventListener("click", function () {
-        document.getElementById("tabOrders").className = "tab-btn active";
-        document.getElementById("tabPackages").className = "tab-btn";
-        document.getElementById("ordersSection").style.display = "block";
-        document.getElementById("packagesSection").style.display = "none";
-        fetchAdminData(false);
+      function setTab(activeBtnId, activeSecId) {
+        ["tabOrders", "tabRates", "tabSettings"].forEach(id => {
+          document.getElementById(id).className = id === activeBtnId ? "tab-btn active" : "tab-btn";
+        });
+        ["ordersSec", "ratesSec", "settingsSec"].forEach(id => {
+          document.getElementById(id).style.display = id === activeSecId ? "block" : "none";
+        });
+      }
+
+      document.getElementById("tabOrders").addEventListener("click", () => setTab("tabOrders", "ordersSec"));
+      document.getElementById("tabRates").addEventListener("click", () => setTab("tabRates", "ratesSec"));
+      document.getElementById("tabSettings").addEventListener("click", () => setTab("tabSettings", "settingsSec"));
+
+      document.getElementById("statusFilter").addEventListener("change", renderOrders);
+      document.getElementById("refreshBtn").addEventListener("click", () => loadAll(true));
+
+      document.getElementById("quickPackSelect").addEventListener("change", function () {
+        const opt = this.options[this.selectedIndex];
+        document.getElementById("quickPriceInput").value = opt ? (opt.getAttribute("data-price") || "") : "";
       });
 
-      document.getElementById("tabPackages").addEventListener("click", function () {
-        document.getElementById("tabPackages").className = "tab-btn active";
-        document.getElementById("tabOrders").className = "tab-btn";
-        document.getElementById("packagesSection").style.display = "block";
-        document.getElementById("ordersSection").style.display = "none";
-        fetchAdminData(false);
+      document.getElementById("quickSaveBtn").addEventListener("click", async function () {
+        const name = document.getElementById("quickPackSelect").value;
+        const price = document.getElementById("quickPriceInput").value.trim();
+        if (!name || !price) return;
+        await sendPost({ action: "updatePackagePrice", name, price });
+        packages = packages.map(p => (p.name === name ? Object.assign({}, p, { price }) : p));
+        renderPackages();
+        toast("Price updated!");
       });
 
-      document.getElementById("refreshAdminBtn").addEventListener("click", function () {
-        fetchAdminData(true);
+      document.getElementById("addPackBtn").addEventListener("click", async function () {
+        const gameKey = document.getElementById("newGameSelect").value;
+        const name = document.getElementById("newPackName").value.trim();
+        const price = document.getElementById("newPackPrice").value.trim();
+        if (!name || !price) {
+          toast("Name & price likhein");
+          return;
+        }
+        await sendPost({ action: "addPackage", gameKey, name, price });
+        document.getElementById("newPackName").value = "";
+        document.getElementById("newPackPrice").value = "";
+        toast("Package added!");
+        setTimeout(() => loadAll(false), 1200);
       });
 
-      document.getElementById("adminOrdersList").addEventListener("click", async function (e) {
+      document.getElementById("pkgCardsList").addEventListener("click", async function (e) {
+        if (!e.target.closest(".row-save")) return;
+        const card = e.target.closest(".card[data-name]");
+        const name = card.getAttribute("data-name");
+        const price = card.querySelector(".row-price").value.trim();
+        if (!name || !price) return;
+        await sendPost({ action: "updatePackagePrice", name, price });
+        packages = packages.map(p => (p.name === name ? Object.assign({}, p, { price }) : p));
+        renderPackages();
+        toast("Saved!");
+      });
+
+      document.getElementById("ordersList").addEventListener("click", async function (e) {
         const card = e.target.closest(".card[data-id]");
         if (!card) return;
         const id = card.getAttribute("data-id");
+        let status = "";
+        if (e.target.closest(".act-complete")) status = "completed";
+        else if (e.target.closest(".act-reject")) status = "rejected";
+        if (!status) return;
 
-        let newStatus = "";
-        if (e.target.closest(".set-completed")) newStatus = "completed";
-        else if (e.target.closest(".set-rejected")) newStatus = "rejected";
-        if (!newStatus) return;
-
-        await postToSheet({ action: "updateOrderStatus", id: id, status: newStatus });
-        liveOrders = liveOrders.map(function (o) {
-          if (o.id === id) o.status = newStatus;
-          return o;
-        });
+        await sendPost({ action: "updateOrderStatus", id, status });
+        orders = orders.map(o => (o.id === id ? Object.assign({}, o, { status }) : o));
         renderOrders();
-        showToast("Status: " + newStatus);
+        toast("Status: " + status);
       });
 
-      document.getElementById("pkgList").addEventListener("click", async function (e) {
-        const card = e.target.closest(".card[data-name]");
-        if (!card) return;
-        const name = card.getAttribute("data-name");
-        if (!e.target.closest(".save-price-btn")) return;
-
-        const val = card.querySelector(".price-input").value.trim();
-        await postToSheet({ action: "updatePackagePrice", name: name, price: val });
-        livePackages = livePackages.map(function (p) {
-          if (p.name === name) p.price = val;
-          return p;
-        });
-        renderPackages();
-        showToast("Price updated!");
+      document.getElementById("saveSettingsBtn").addEventListener("click", async function () {
+        const epName = document.getElementById("epNameInput").value.trim();
+        const epNumber = document.getElementById("epNumberInput").value.trim();
+        const storeOpen = document.getElementById("storeStatusSelect").value === "true";
+        await sendPost({ action: "saveSettings", epName, epNumber, storeOpen });
+        toast("Settings saved!");
       });
 
-      fetchAdminData(false);
+      loadAll(false);
     })();
   </script>
 </body>
