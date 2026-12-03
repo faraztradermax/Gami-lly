@@ -324,10 +324,10 @@
       </div>
       <div id="modalPkgSummary" class="sub"></div>
 
-      <div class="pay-box">
+      <div id="payBox" class="pay-box">
         <strong>Easypaisa Payment Details</strong><br />
-        Number: <strong>03360807131</strong><br />
-        Title: <strong>Muzamil Akhtar</strong>
+        Number: <strong id="payNumberText">03360807131</strong><br />
+        Title: <strong id="payTitleText">Muzamil Akhtar</strong>
       </div>
 
       <form id="orderForm">
@@ -351,7 +351,7 @@
   </nav>
 
   <script>
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw2i8ii2-auzfO7jisbo9SOO-1pTx3s-omaFD2Vt5aiPM0YpJ9oS5dEEg1tYD-2lPYU/exec";
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzoUOo7KdY6vFCnBpOaPz8UQArUo5pH0C02NvZ33J0fGodD-XG-M8ow8JATFflFoQVT/exec";
 
     let PACKAGES = {
       pubg: [
@@ -372,6 +372,12 @@
         { id: "ff-weekly", game: "Free Fire", name: "Weekly Membership", price: "Rs. 420" },
         { id: "ff-monthly", game: "Free Fire", name: "Monthly Membership", price: "Rs. 2,100" }
       ]
+    };
+
+    let storeSettings = {
+      epName: "Muzamil Akhtar",
+      epNumber: "03360807131",
+      storeOpen: true
     };
 
     let activeGame = "pubg";
@@ -397,6 +403,16 @@
       toast.textContent = msg;
       toast.style.display = "block";
       setTimeout(() => { toast.style.display = "none"; }, 2500);
+    }
+
+    function applySettingsUI() {
+      document.getElementById("payNumberText").textContent = storeSettings.epNumber || "03360807131";
+      document.getElementById("payTitleText").textContent = storeSettings.epName || "Muzamil Akhtar";
+      const submitBtn = orderForm.querySelector('button[type="submit"]');
+      if (submitBtn) {
+        submitBtn.disabled = !storeSettings.storeOpen;
+        submitBtn.textContent = storeSettings.storeOpen ? "Submit Order" : "Store Temporarily Closed";
+      }
     }
 
     function getOrders() {
@@ -430,6 +446,15 @@
             ff: Array.isArray(livePkgs.ff) && livePkgs.ff.length ? livePkgs.ff : PACKAGES.ff
           };
           renderPackages();
+        }
+
+        if (data && data.settings && typeof data.settings === "object") {
+          storeSettings = {
+            epName: data.settings.epName || storeSettings.epName,
+            epNumber: data.settings.epNumber || storeSettings.epNumber,
+            storeOpen: data.settings.storeOpen !== false
+          };
+          applySettingsUI();
         }
 
         if (data && data.statuses && typeof data.statuses === "object") {
@@ -484,10 +509,15 @@
     }
 
     function openOrderModal(pkgId) {
+      if (!storeSettings.storeOpen) {
+        showToast("Store filhal closed hai");
+        return;
+      }
       const all = [...PACKAGES.pubg, ...PACKAGES.ff];
       selectedPkg = all.find(p => p.id === pkgId);
       if (!selectedPkg) return;
       modalPkgSummary.textContent = `${selectedPkg.game} — ${selectedPkg.name} (${selectedPkg.price})`;
+      applySettingsUI();
       orderModal.classList.add("open");
     }
 
@@ -516,7 +546,7 @@
 
     orderForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (!selectedPkg) return;
+      if (!selectedPkg || !storeSettings.storeOpen) return;
 
       const uid = document.getElementById("playerUid").value.trim();
       const tid = document.getElementById("trxId").value.trim();
@@ -578,9 +608,11 @@
       syncLiveData(false);
     });
 
+    applySettingsUI();
     renderPackages();
     renderOrders();
     syncLiveData(false);
   </script>
 </body>
-</html>
+  </html>
+  
