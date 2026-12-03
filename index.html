@@ -352,7 +352,7 @@
   <script>
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxH_SDs1clG8m3AFhxERIQipqoUf8ZB1UGMJS6Xi1FBMyEaDcIHlPpZCoYadCawX-4v/exec";
 
-    const PACKAGES = {
+    let PACKAGES = {
       pubg: [
         { id: "uc-60", game: "PUBG UC", name: "60 UC", price: "Rs. 260" },
         { id: "uc-325", game: "PUBG UC", name: "325 UC", price: "Rs. 1,320" },
@@ -390,6 +390,25 @@
       toast.textContent = msg;
       toast.style.display = "block";
       setTimeout(() => { toast.style.display = "none"; }, 2500);
+    }
+
+    async function loadLivePackages(notify = false) {
+      if (!SCRIPT_URL) return;
+      try {
+        const res = await fetch(SCRIPT_URL, { cache: "no-store" });
+        const data = await res.json();
+        if (data && (Array.isArray(data.pubg) || Array.isArray(data.ff))) {
+          PACKAGES = {
+            pubg: Array.isArray(data.pubg) && data.pubg.length ? data.pubg : PACKAGES.pubg,
+            ff: Array.isArray(data.ff) && data.ff.length ? data.ff : PACKAGES.ff
+          };
+          renderPackages();
+          if (notify) showToast("Rates synced from Sheet!");
+        }
+      } catch (err) {
+        console.error("Live package sync skipped:", err);
+        if (notify) showToast("Refreshed");
+      }
     }
 
     function renderPackages() {
@@ -495,37 +514,5 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(order)
         });
-      } catch (err) {
-        console.error(err);
       }
-    });
-
-    pubgTab.addEventListener("click", () => { activeGame = "pubg"; renderPackages(); });
-    ffTab.addEventListener("click", () => { activeGame = "ff"; renderPackages(); });
-    document.getElementById("closeModalBtn").addEventListener("click", closeOrderModal);
-    document.getElementById("refreshBtn").addEventListener("click", () => {
-      renderPackages();
-      renderOrders();
-      showToast("Refreshed");
-    });
-
-    navStore.addEventListener("click", () => {
-      storeView.style.display = "block";
-      ordersView.style.display = "none";
-      navStore.classList.add("active");
-      navOrders.classList.remove("active");
-    });
-
-    navOrders.addEventListener("click", () => {
-      storeView.style.display = "none";
-      ordersView.style.display = "block";
-      navOrders.classList.add("active");
-      navStore.classList.remove("active");
-      renderOrders();
-    });
-
-    renderPackages();
-    renderOrders();
-  </script>
-</body>
-</html>
+    
