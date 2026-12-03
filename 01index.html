@@ -109,7 +109,7 @@
       font: inherit;
     }
 
-    input[type="number"], input[type="text"] {
+    input[type="text"] {
       padding: 8px 10px;
       border-radius: 10px;
       border: 1px solid var(--border);
@@ -117,8 +117,8 @@
       color: var(--text);
     }
 
-    input[type="number"] {
-      width: 105px;
+    .price-input {
+      width: 120px;
     }
 
     .btn {
@@ -143,28 +143,6 @@
       color: #fca5a5;
     }
 
-    .btn-primary {
-      background: var(--accent);
-      border-color: transparent;
-      color: #fff;
-    }
-
-    .badge-on {
-      font-size: 11px;
-      padding: 3px 8px;
-      border-radius: 999px;
-      background: rgba(34, 197, 94, 0.16);
-      color: #86efac;
-    }
-
-    .badge-off {
-      font-size: 11px;
-      padding: 3px 8px;
-      border-radius: 999px;
-      background: rgba(239, 68, 68, 0.16);
-      color: #fca5a5;
-    }
-
     .toast {
       position: fixed;
       top: 16px;
@@ -186,252 +164,185 @@
     <div class="topbar">
       <div>
         <div class="title">Gami-lly Admin</div>
-        <div class="sub">Prices & Local Orders Panel</div>
+        <div class="sub">Live Google Sheet Orders & Prices</div>
       </div>
-      <button id="resetBtn" class="btn btn-danger" type="button">Reset Prices</button>
+      <button id="refreshAdminBtn" class="btn" type="button">Refresh</button>
     </div>
 
     <div class="tabs">
-      <button id="tabPackages" class="tab-btn active" type="button">Packages & Rates</button>
-      <button id="tabOrders" class="tab-btn" type="button">Local Orders</button>
+      <button id="tabOrders" class="tab-btn active" type="button">Live Orders</button>
+      <button id="tabPackages" class="tab-btn" type="button">Packages & Rates</button>
     </div>
 
-    <div id="packagesSection">
-      <div class="card">
-        <div class="sub" style="margin-bottom:8px;">Naya Package Add Karein</div>
-        <div class="controls">
-          <input id="newGame" type="text" value="PUBG Mobile" style="width:140px;" placeholder="Game" />
-          <input id="newName" type="text" style="width:150px;" placeholder="e.g. 60 UC" />
-          <input id="newPrice" type="number" min="0" placeholder="PKR" />
-          <button id="addPkgBtn" class="btn btn-primary" type="button">Add</button>
-        </div>
-      </div>
-      <div id="pkgList"></div>
+    <div id="ordersSection">
+      <div id="adminOrdersList"><div class="card sub">Loading live orders...</div></div>
     </div>
 
-    <div id="ordersSection" style="display:none;">
-      <div id="adminOrdersList"></div>
+    <div id="packagesSection" style="display:none;">
+      <div id="pkgList"><div class="card sub">Loading live packages...</div></div>
     </div>
   </div>
 
   <script>
     (function () {
-      const PKG_KEY = 'gamilly_packages_v1';
-      const ORDERS_KEY = 'gamilly_orders_v1';
+      const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw2i8ii2-auzfO7jisbo9SOO-1pTx3s-omaFD2Vt5aiPM0YpJ9oS5dEEg1tYD-2lPYU/exec";
 
-      const DEFAULT_PACKAGES = [
-        { id: 'pubg-1', game: 'PUBG Mobile', name: '60 UC', price: 0, active: true },
-        { id: 'pubg-2', game: 'PUBG Mobile', name: '180 UC', price: 0, active: true },
-        { id: 'pubg-3', game: 'PUBG Mobile', name: '300 UC', price: 0, active: true },
-        { id: 'pubg-4', game: 'PUBG Mobile', name: '600 UC', price: 0, active: true },
-        { id: 'pubg-5', game: 'PUBG Mobile', name: '1500 UC', price: 0, active: true },
-        { id: 'pubg-6', game: 'PUBG Mobile', name: '3000 UC', price: 0, active: true },
-        { id: 'ff-1', game: 'Free Fire', name: '100 Diamonds', price: 0, active: true },
-        { id: 'ff-2', game: 'Free Fire', name: '210 Diamonds', price: 0, active: true },
-        { id: 'ff-3', game: 'Free Fire', name: '310 Diamonds', price: 0, active: true },
-        { id: 'ff-4', game: 'Free Fire', name: '520 Diamonds', price: 0, active: true },
-        { id: 'ff-5', game: 'Free Fire', name: '1060 Diamonds', price: 0, active: true },
-        { id: 'ff-6', game: 'Free Fire', name: '2180 Diamonds', price: 0, active: true },
-        { id: 'ff-7', game: 'Free Fire', name: '5600 Diamonds', price: 0, active: true },
-        { id: 'ff-8', game: 'Free Fire', name: 'Weekly Membership', price: 0, active: true }
-      ];
+      let liveOrders = [];
+      let livePackages = [];
 
       function escapeHtml(str) {
-        return String(str || '')
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;')
-          .replace(/'/g, '&#39;');
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
       }
 
       function showToast(msg) {
-        const el = document.getElementById('toast');
+        const el = document.getElementById("toast");
         if (!el) return;
         el.textContent = msg;
-        el.style.display = 'block';
+        el.style.display = "block";
         clearTimeout(window.__at);
-        window.__at = setTimeout(function () { el.style.display = 'none'; }, 1600);
+        window.__at = setTimeout(function () { el.style.display = "none"; }, 1800);
       }
 
-      function loadPackages() {
+      async function postToSheet(payload) {
+        await fetch(SCRIPT_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+      }
+
+      async function fetchAdminData(notify) {
         try {
-          const raw = localStorage.getItem(PKG_KEY);
-          if (!raw) return DEFAULT_PACKAGES.slice();
-          const parsed = JSON.parse(raw);
-          return Array.isArray(parsed) && parsed.length ? parsed : DEFAULT_PACKAGES.slice();
-        } catch (e) {
-          return DEFAULT_PACKAGES.slice();
+          const res = await fetch(SCRIPT_URL, { cache: "no-store" });
+          const data = await res.json();
+
+          liveOrders = Array.isArray(data.orders) ? data.orders : [];
+          const pubg = (data.packages && Array.isArray(data.packages.pubg)) ? data.packages.pubg : [];
+          const ff = (data.packages && Array.isArray(data.packages.ff)) ? data.packages.ff : [];
+          livePackages = pubg.concat(ff);
+
+          renderOrders();
+          renderPackages();
+          if (notify) showToast("Synced with Sheet!");
+        } catch (err) {
+          console.error(err);
+          if (notify) showToast("Sync failed");
         }
-      }
-
-      function savePackages(list) {
-        try {
-          localStorage.setItem(PKG_KEY, JSON.stringify(list));
-        } catch (e) {}
-      }
-
-      function renderPackages() {
-        const list = loadPackages();
-        const wrap = document.getElementById('pkgList');
-        if (!wrap) return;
-
-        wrap.innerHTML = list.map(function (p) {
-          const price = Math.max(0, Number(p.price || 0));
-          const isOn = p.active !== false;
-          return (
-            '<div class="card" data-id="' + escapeHtml(p.id) + '">' +
-              '<div class="pkg-row">' +
-                '<div>' +
-                  '<div class="sub">' + escapeHtml(p.game) + ' • <span class="' + (isOn ? 'badge-on' : 'badge-off') + '">' + (isOn ? 'Active' : 'Off') + '</span></div>' +
-                  '<div class="pkg-name">' + escapeHtml(p.name) + '</div>' +
-                '</div>' +
-                '<div class="controls">' +
-                  '<input type="number" min="0" class="price-input" value="' + price + '" />' +
-                  '<button type="button" class="btn btn-save save-price-btn">Save</button>' +
-                  '<button type="button" class="btn toggle-btn">' + (isOn ? 'Turn Off' : 'Turn On') + '</button>' +
-                  '<button type="button" class="btn btn-danger del-btn">Del</button>' +
-                '</div>' +
-              '</div>' +
-            '</div>'
-          );
-        }).join('');
-      }
-
-      function loadOrders() {
-        try {
-          const raw = localStorage.getItem(ORDERS_KEY);
-          const list = JSON.parse(raw || '[]');
-          return Array.isArray(list) ? list : [];
-        } catch (e) {
-          return [];
-        }
-      }
-
-      function saveOrders(list) {
-        try {
-          localStorage.setItem(ORDERS_KEY, JSON.stringify(list));
-        } catch (e) {}
       }
 
       function renderOrders() {
-        const orders = loadOrders();
-        const wrap = document.getElementById('adminOrdersList');
+        const wrap = document.getElementById("adminOrdersList");
         if (!wrap) return;
 
-        if (!orders.length) {
-          wrap.innerHTML = '<div class="card sub">Is browser mein koi local order nahi hai. Live orders Google Sheet mein aa rahe hain.</div>';
+        if (!liveOrders.length) {
+          wrap.innerHTML = '<div class="card sub">Google Sheet mein abhi koi order nahi hai.</div>';
           return;
         }
 
-        wrap.innerHTML = orders.map(function (o, idx) {
+        wrap.innerHTML = liveOrders.map(function (o) {
           return (
-            '<div class="card" data-idx="' + idx + '">' +
-              '<div><strong>' + escapeHtml(o.game) + ' — ' + escapeHtml(o.packageName) + '</strong> (PKR ' + Math.max(0, Number(o.price || 0)) + ')</div>' +
-              '<div class="sub">UID: <strong>' + escapeHtml(o.playerId) + '</strong> • TRX: <strong>' + escapeHtml(o.transactionId) + '</strong></div>' +
-              '<div class="sub" style="margin-bottom:8px;">Status: <strong>' + escapeHtml(o.status || 'pending') + '</strong> • ' + escapeHtml(o.createdAt || '') + '</div>' +
+            '<div class="card" data-id="' + escapeHtml(o.id) + '">' +
+              '<div><strong>' + escapeHtml(o.game) + ' — ' + escapeHtml(o.pkgName) + '</strong> (' + escapeHtml(o.pkgPrice) + ')</div>' +
+              '<div class="sub">UID: <strong>' + escapeHtml(o.uid) + '</strong> • TID: <strong>' + escapeHtml(o.tid) + '</strong></div>' +
+              '<div class="sub" style="margin-bottom:8px;">ID: <strong>' + escapeHtml(o.id) + '</strong> • Status: <strong>' + escapeHtml(o.status || "pending") + '</strong> • ' + escapeHtml(o.date || "") + '</div>' +
               '<div class="controls">' +
                 '<button type="button" class="btn btn-save set-completed">Complete</button>' +
                 '<button type="button" class="btn btn-danger set-rejected">Reject</button>' +
               '</div>' +
             '</div>'
           );
-        }).join('');
+        }).join("");
       }
 
-      document.getElementById('tabPackages').addEventListener('click', function () {
-        document.getElementById('tabPackages').className = 'tab-btn active';
-        document.getElementById('tabOrders').className = 'tab-btn';
-        document.getElementById('packagesSection').style.display = 'block';
-        document.getElementById('ordersSection').style.display = 'none';
-        renderPackages();
-      });
+      function renderPackages() {
+        const wrap = document.getElementById("pkgList");
+        if (!wrap) return;
 
-      document.getElementById('tabOrders').addEventListener('click', function () {
-        document.getElementById('tabOrders').className = 'tab-btn active';
-        document.getElementById('tabPackages').className = 'tab-btn';
-        document.getElementById('ordersSection').style.display = 'block';
-        document.getElementById('packagesSection').style.display = 'none';
-        renderOrders();
-      });
-
-      document.getElementById('addPkgBtn').addEventListener('click', function () {
-        const game = document.getElementById('newGame').value.trim() || 'PUBG Mobile';
-        const name = document.getElementById('newName').value.trim();
-        const price = Math.max(0, Number(document.getElementById('newPrice').value || 0));
-        if (!name) {
-          showToast('Package name likhein!');
+        if (!livePackages.length) {
+          wrap.innerHTML = '<div class="card sub">Sheet mein koi package nahi mila.</div>';
           return;
         }
-        const list = loadPackages();
-        list.push({
-          id: 'pkg-' + Date.now(),
-          game: game,
-          name: name,
-          price: price,
-          active: true
+
+        wrap.innerHTML = livePackages.map(function (p) {
+          return (
+            '<div class="card" data-name="' + escapeHtml(p.name) + '">' +
+              '<div class="pkg-row">' +
+                '<div>' +
+                  '<div class="sub">' + escapeHtml(p.game) + '</div>' +
+                  '<div class="pkg-name">' + escapeHtml(p.name) + '</div>' +
+                '</div>' +
+                '<div class="controls">' +
+                  '<input type="text" class="price-input" value="' + escapeHtml(p.price) + '" />' +
+                  '<button type="button" class="btn btn-save save-price-btn">Save</button>' +
+                '</div>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join("");
+      }
+
+      document.getElementById("tabOrders").addEventListener("click", function () {
+        document.getElementById("tabOrders").className = "tab-btn active";
+        document.getElementById("tabPackages").className = "tab-btn";
+        document.getElementById("ordersSection").style.display = "block";
+        document.getElementById("packagesSection").style.display = "none";
+        fetchAdminData(false);
+      });
+
+      document.getElementById("tabPackages").addEventListener("click", function () {
+        document.getElementById("tabPackages").className = "tab-btn active";
+        document.getElementById("tabOrders").className = "tab-btn";
+        document.getElementById("packagesSection").style.display = "block";
+        document.getElementById("ordersSection").style.display = "none";
+        fetchAdminData(false);
+      });
+
+      document.getElementById("refreshAdminBtn").addEventListener("click", function () {
+        fetchAdminData(true);
+      });
+
+      document.getElementById("adminOrdersList").addEventListener("click", async function (e) {
+        const card = e.target.closest(".card[data-id]");
+        if (!card) return;
+        const id = card.getAttribute("data-id");
+
+        let newStatus = "";
+        if (e.target.closest(".set-completed")) newStatus = "completed";
+        else if (e.target.closest(".set-rejected")) newStatus = "rejected";
+        if (!newStatus) return;
+
+        await postToSheet({ action: "updateOrderStatus", id: id, status: newStatus });
+        liveOrders = liveOrders.map(function (o) {
+          if (o.id === id) o.status = newStatus;
+          return o;
         });
-        savePackages(list);
-        document.getElementById('newName').value = '';
-        document.getElementById('newPrice').value = '';
-        renderPackages();
-        showToast('Package added!');
+        renderOrders();
+        showToast("Status: " + newStatus);
       });
 
-      document.getElementById('pkgList').addEventListener('click', function (e) {
-        const card = e.target.closest('.card[data-id]');
+      document.getElementById("pkgList").addEventListener("click", async function (e) {
+        const card = e.target.closest(".card[data-name]");
         if (!card) return;
-        const id = card.getAttribute('data-id');
-        let list = loadPackages();
-        const item = list.find(function (x) { return x.id === id; });
-        if (!item) return;
+        const name = card.getAttribute("data-name");
+        if (!e.target.closest(".save-price-btn")) return;
 
-        if (e.target.closest('.save-price-btn')) {
-          const val = Math.max(0, Number(card.querySelector('.price-input').value || 0));
-          item.price = val;
-          savePackages(list);
-          renderPackages();
-          showToast('Price saved!');
-        } else if (e.target.closest('.toggle-btn')) {
-          item.active = item.active === false ? true : false;
-          savePackages(list);
-          renderPackages();
-          showToast('Status updated!');
-        } else if (e.target.closest('.del-btn')) {
-          list = list.filter(function (x) { return x.id !== id; });
-          savePackages(list);
-          renderPackages();
-          showToast('Deleted!');
-        }
-      });
-
-      document.getElementById('adminOrdersList').addEventListener('click', function (e) {
-        const card = e.target.closest('.card[data-idx]');
-        if (!card) return;
-        const idx = Number(card.getAttribute('data-idx'));
-        const orders = loadOrders();
-        if (!orders[idx]) return;
-
-        if (e.target.closest('.set-completed')) {
-          orders[idx].status = 'completed';
-          saveOrders(orders);
-          renderOrders();
-          showToast('Marked completed!');
-        } else if (e.target.closest('.set-rejected')) {
-          orders[idx].status = 'rejected';
-          saveOrders(orders);
-          renderOrders();
-          showToast('Marked rejected!');
-        }
-      });
-
-      document.getElementById('resetBtn').addEventListener('click', function () {
-        savePackages(DEFAULT_PACKAGES.slice());
+        const val = card.querySelector(".price-input").value.trim();
+        await postToSheet({ action: "updatePackagePrice", name: name, price: val });
+        livePackages = livePackages.map(function (p) {
+          if (p.name === name) p.price = val;
+          return p;
+        });
         renderPackages();
-        showToast('Default prices restored!');
+        showToast("Price updated!");
       });
 
-      renderPackages();
+      fetchAdminData(false);
     })();
   </script>
 </body>
