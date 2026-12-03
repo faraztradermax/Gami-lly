@@ -223,9 +223,10 @@
       text-transform: uppercase;
       background: rgba(245, 158, 11, 0.2);
       color: #fcd34d;
+      margin-left: 6px;
     }
 
-    .status.completed {
+    .status.completed, .status.approved {
       background: rgba(34, 197, 94, 0.2);
       color: #86efac;
     }
@@ -309,7 +310,7 @@
     <div id="ordersView" style="display: none;">
       <div class="sec-head">
         <h3>My Orders</h3>
-        <span class="sub">Local History</span>
+        <span class="sub">Live Status Sync</span>
       </div>
       <div id="ordersList"></div>
     </div>
@@ -350,7 +351,7 @@
   </nav>
 
   <script>
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxH_SDs1clG8m3AFhxERIQipqoUf8ZB1UGMJS6Xi1FBMyEaDcIHlPpZCoYadCawX-4v/exec";
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzIS2IvZUK3jtJXh2CAER7nSeknAPDs6-6Go_Uz_LrjyLEP7xA5dFWKKuICc9haTd71/exec";
 
     let PACKAGES = {
       pubg: [
@@ -392,21 +393,56 @@
       setTimeout(() => { toast.style.display = "none"; }, 2500);
     }
 
-    async function loadLivePackages(notify = false) {
+    function getOrders() {
+      try {
+        return JSON.parse(localStorage.getItem("gamilly_orders") || "[]");
+      } catch {
+        return [];
+      }
+    }
+
+    function saveOrders(orders) {
+      localStorage.setItem("gamilly_orders", JSON.stringify(orders));
+    }
+
+    function addOrder(order) {
+      const orders = getOrders();
+      orders.unshift(order);
+      saveOrders(orders);
+    }
+
+    async function syncLiveData(notify = false) {
       if (!SCRIPT_URL) return;
       try {
         const res = await fetch(SCRIPT_URL, { cache: "no-store" });
         const data = await res.json();
-        if (data && (Array.isArray(data.pubg) || Array.isArray(data.ff))) {
+
+        const livePkgs = data && data.packages ? data.packages : data;
+        if (livePkgs && (Array.isArray(livePkgs.pubg) || Array.isArray(livePkgs.ff))) {
           PACKAGES = {
-            pubg: Array.isArray(data.pubg) && data.pubg.length ? data.pubg : PACKAGES.pubg,
-            ff: Array.isArray(data.ff) && data.ff.length ? data.ff : PACKAGES.ff
+            pubg: Array.isArray(livePkgs.pubg) && livePkgs.pubg.length ? livePkgs.pubg : PACKAGES.pubg,
+            ff: Array.isArray(livePkgs.ff) && livePkgs.ff.length ? livePkgs.ff : PACKAGES.ff
           };
           renderPackages();
-          if (notify) showToast("Rates synced from Sheet!");
         }
+
+        if (data && data.statuses && typeof data.statuses === "object") {
+          const orders = getOrders();
+          let changed = false;
+          for (const o of orders) {
+            const remoteStatus = data.statuses[String(o.id).trim()];
+            if (remoteStatus && remoteStatus !== (o.status || "").toLowerCase()) {
+              o.status = remoteStatus;
+              changed = true;
+            }
+          }
+          if (changed) saveOrders(orders);
+          renderOrders();
+        }
+
+        if (notify) showToast("Synced with Sheet!");
       } catch (err) {
-        console.error("Live package sync skipped:", err);
+        console.error("Live sync error:", err);
         if (notify) showToast("Refreshed");
       }
     }
@@ -454,33 +490,22 @@
       orderForm.reset();
     }
 
-    function getOrders() {
-      try {
-        return JSON.parse(localStorage.getItem("gamilly_orders") || "[]");
-      } catch {
-        return [];
-      }
-    }
-
-    function saveOrder(order) {
-      const orders = getOrders();
-      orders.unshift(order);
-      localStorage.setItem("gamilly_orders", JSON.stringify(orders));
-    }
-
     function renderOrders() {
       const orders = getOrders();
       if (!orders.length) {
         ordersList.innerHTML = `<div class="order-card">No orders yet. Select a package from Store to place an order.</div>`;
         return;
       }
-      ordersList.innerHTML = orders.map(o => `
-        <div class="order-card">
-          <div><strong>${o.pkgName}</strong> — ${o.pkgPrice} <span class="status">${o.status || "pending"}</span></div>
-          <div>UID: <strong>${o.uid}</strong> | TID: <strong>${o.tid}</strong></div>
-          <div class="sub">${o.date}</div>
-        </div>
-      `).join("");
+      ordersList.innerHTML = orders.map(o => {
+        const st = (o.status || "pending").toLowerCase();
+        return `
+          <div class="order-card">
+            <div><strong>${o.pkgName}</strong> — ${o.pkgPrice} <span class="status ${st}">${st}</span></div>
+            <div>UID: <strong>${o.uid}</strong> | TID: <strong>${o.tid}</strong></div>
+            <div class="sub">${o.id} • ${o.date}</div>
+          </div>
+        `;
+      }).join("");
     }
 
     orderForm.addEventListener("submit", async (e) => {
@@ -489,6 +514,8 @@
 
       const uid = document.getElementById("playerUid").value.trim();
       const tid = document.getElementById("trxId").value.trim();
+      const fileInput = document.getElementById("proofFile");
+      const receiptName = fileInput && fileInput.files && fileInput.files[0] ? fileInput.files[0].name : "";
       if (!uid || !tid) return;
 
       const order = {
@@ -498,11 +525,12 @@
         pkgPrice: selectedPkg.price,
         uid,
         tid,
+        receipt: receiptName,
         status: "pending",
         date: new Date().toLocaleString()
       };
 
-      saveOrder(order);
+      addOrder(order);
       renderOrders();
       closeOrderModal();
       showToast("Order submitted!");
@@ -514,5 +542,39 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(order)
         });
+      } catch (err) {
+        console.error(err);
       }
-    
+    });
+
+    pubgTab.addEventListener("click", () => { activeGame = "pubg"; renderPackages(); });
+    ffTab.addEventListener("click", () => { activeGame = "ff"; renderPackages(); });
+    document.getElementById("closeModalBtn").addEventListener("click", closeOrderModal);
+    document.getElementById("refreshBtn").addEventListener("click", () => {
+      renderPackages();
+      renderOrders();
+      syncLiveData(true);
+    });
+
+    navStore.addEventListener("click", () => {
+      storeView.style.display = "block";
+      ordersView.style.display = "none";
+      navStore.classList.add("active");
+      navOrders.classList.remove("active");
+    });
+
+    navOrders.addEventListener("click", () => {
+      storeView.style.display = "none";
+      ordersView.style.display = "block";
+      navOrders.classList.add("active");
+      navStore.classList.remove("active");
+      renderOrders();
+      syncLiveData(false);
+    });
+
+    renderPackages();
+    renderOrders();
+    syncLiveData(false);
+  </script>
+</body>
+</html>
